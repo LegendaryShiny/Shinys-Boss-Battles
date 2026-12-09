@@ -1,0 +1,111 @@
+<div class="sbe-config">
+  <div class="sbe-config-body">
+
+    <fieldset>
+      <legend>Reveal-Streifen</legend>
+      <div class="form-group">
+        <label>Name</label>
+        <div class="form-fields"><input type="text" name="name" value="{{cfg.name}}" placeholder="{{actorName}}"></div>
+      </div>
+      <div class="form-group">
+        <label>Beiname (optional)</label>
+        <div class="form-fields"><input type="text" name="epithet" value="{{cfg.epithet}}" placeholder="z. B. Die brennende Krone"></div>
+      </div>
+      <div class="form-group">
+        <label>Bild</label>
+        <div class="form-fields">
+          <select name="imageSource">
+            {{#each imageSources}}<option value="{{value}}" {{#if selected}}selected{{/if}}>{{label}}</option>{{/each}}
+          </select>
+        </div>
+      </div>
+      <div class="form-group">
+        <label>Eigenes Bild</label>
+        <div class="form-fields"><file-picker name="customImage" type="image" value="{{cfg.customImage}}"></file-picker></div>
+        <p class="hint">Wird nur bei „Eigenes Bild“ verwendet.</p>
+      </div>
+      <div class="form-group">
+        <label>Akzentfarbe</label>
+        <div class="form-fields"><color-picker name="color" value="{{cfg.color}}"></color-picker></div>
+      </div>
+      <div class="form-group">
+        <label>Sound</label>
+        <div class="form-fields"><file-picker name="stripSound" type="audio" value="{{cfg.stripSound}}"></file-picker></div>
+      </div>
+      <div class="form-group">
+        <label>Auftrittseffekt</label>
+        <div class="form-fields">
+          <select name="arrivalEffect">
+            {{#each arrivalOptions}}<option value="{{value}}" {{#if selected}}selected{{/if}}>{{label}}</option>{{/each}}
+          </select>
+        </div>
+        <p class="hint">Aus deiner Effekt-Bibliothek unten.</p>
+      </div>
+    </fieldset>
+
+    <fieldset>
+      <legend>HP-Leiste (für diesen Boss)</legend>
+      {{#each barRows}}
+      <div class="form-group">
+        <label>{{label}}</label>
+        <div class="form-fields">
+          <select name="bar.{{key}}">
+            {{#each options}}<option value="{{value}}" {{#if selected}}selected{{/if}}>{{label}}</option>{{/each}}
+          </select>
+        </div>
+      </div>
+      {{/each}}
+      <p class="hint">„Standard“ übernimmt die Einstellung aus den Moduleinstellungen.</p>
+    </fieldset>
+
+    <fieldset>
+      <legend>Effekt-Bibliothek</legend>
+      {{#unless sequencer}}<p class="hint"><b>Sequencer ist nicht aktiv – Effekte werden übersprungen.</b></p>{{/unless}}
+      {{#each cfg.effects}}
+      <div class="sbe-fx-row">
+        <input type="hidden" name="effects.{{@index}}.id" value="{{id}}">
+        <input type="text" name="effects.{{@index}}.label" value="{{label}}" placeholder="Name">
+        <input type="text" name="effects.{{@index}}.file" value="{{file}}" placeholder="jb2a.… oder Pfad zur .webm">
+        <label class="sbe-inline" data-tooltip="Größe im Verhältnis zum Token">× <input type="number" name="effects.{{@index}}.scale" value="{{scale}}" min="0.1" step="0.1"></label>
+        <button type="button" class="sbe-icon-btn" data-action="removeEffect" data-index="{{@index}}" data-tooltip="Effekt entfernen"><i class="fa-solid fa-trash"></i></button>
+      </div>
+      {{/each}}
+      <p class="hint">Pfade kopierst du am einfachsten aus dem Sequencer Database Viewer.</p>
+      <button type="button" data-action="addEffect"><i class="fa-solid fa-plus"></i> Effekt hinzufügen</button>
+    </fieldset>
+
+    <fieldset>
+      <legend>Phasen</legend>
+      {{#unless phases.length}}<p class="hint">Noch keine Phasen. Du löst sie im Bosskampf-Fenster von Hand aus.</p>{{/unless}}
+      {{#each phases}}
+      <div class="sbe-phase">
+        <input type="hidden" name="phases.{{@index}}.id" value="{{id}}">
+        <div class="sbe-phase-head">
+          <input type="text" name="phases.{{@index}}.name" value="{{name}}" placeholder="Name der Phase">
+          <label class="sbe-inline" data-tooltip="Optional: Markierung auf der HP-Leiste">Markierung bei <input type="number" name="phases.{{@index}}.marker" value="{{marker}}" min="1" max="99"> %</label>
+          <button type="button" class="sbe-icon-btn" data-action="removePhase" data-index="{{@index}}" data-tooltip="Phase entfernen"><i class="fa-solid fa-trash"></i></button>
+        </div>
+
+        <div class="sbe-phase-fx">
+          <span class="sbe-phase-label">Effekte:</span>
+          {{#each fxChoices}}
+          <label class="sbe-inline"><input type="checkbox" name="phases.{{@../index}}.fx.{{id}}" {{checked on}}> {{label}}</label>
+          {{else}}
+          <span class="hint">Lege zuerst Effekte in der Bibliothek an.</span>
+          {{/each}}
+        </div>
+
+        <div class="sbe-phase-banner">
+          <label class="sbe-inline"><input type="checkbox" name="phases.{{@index}}.banner" {{checked banner}}> Streifen mit Phasenname + Sound</label>
+          <file-picker name="phases.{{@index}}.sound" type="audio" value="{{sound}}" placeholder="Sound (optional)"></file-picker>
+        </div>
+      </div>
+      {{/each}}
+      <button type="button" data-action="addPhase"><i class="fa-solid fa-plus"></i> Phase hinzufügen</button>
+    </fieldset>
+
+  </div>
+  <footer class="form-footer">
+    <button type="submit"><i class="fa-solid fa-floppy-disk"></i> Speichern</button>
+  </footer>
+</div>

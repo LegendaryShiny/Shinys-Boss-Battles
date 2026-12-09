@@ -1,0 +1,20 @@
+{
+  "id": "shinys-boss-encounters",
+  "title": "Shiny's Boss Encounters",
+  "description": "Boss-HP-Leiste mit Phasen, cineastisches Reveal-Overlay und Ankunft auf der Karte (optional mit Sequencer + JB2A).",
+  "version": "0.2.0",
+  "authors": [{ "name": "Emil" }],
+  "compatibility": {
+    "minimum": "13",
+    "verified": "14"
+  },
+  "esmodules": ["scripts/main.js"],
+  "styles": ["styles/boss-encounters.css"],
+  "socket": true,
+  "relationships": {
+    "recommends": [
+      { "id": "sequencer", "type": "module", "reason": "Spielt die Ankunfts- und Phasen-Effekte ab." },
+      { "id": "JB2A_DnD5e", "type": "module", "reason": "Kostenlose Animationen für die Effekte." }
+    ]
+  }
+}

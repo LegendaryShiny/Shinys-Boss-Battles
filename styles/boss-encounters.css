@@ -1,0 +1,272 @@
+/* ==========================================================
+   Shiny's Boss Encounters
+   ========================================================== */
+
+/* ---------- Boss-HP-Leiste ---------- */
+#sbe-bossbar {
+  --sbe-color: #c0392b;
+  --sbe-fill: #c0392b;
+  position: fixed;
+  left: 50%;
+  transform: translateX(-50%);
+  width: min(720px, 60vw);
+  z-index: 70;
+  pointer-events: none;
+  color: #f3e9d8;
+  filter: drop-shadow(0 2px 6px rgba(0, 0, 0, 0.85));
+  animation: sbe-bar-in 0.8s ease-out both;
+}
+#sbe-bossbar.sbe-bottom { animation-name: sbe-bar-in-bottom; }
+
+.sbe-bar-head {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  margin-bottom: 4px;
+}
+.sbe-bar-portrait {
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  border: 2px solid var(--sbe-color);
+  object-fit: cover;
+  background: #000;
+}
+.sbe-bar-name {
+  font-family: "Modesto Condensed", serif;
+  font-size: 1.4rem;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+.sbe-bar-epithet {
+  font-family: "Signika", sans-serif;
+  font-style: italic;
+  font-size: 0.85rem;
+  opacity: 0.7;
+}
+.sbe-bar-info {
+  margin-left: auto;
+  font-family: "Signika", sans-serif;
+  font-size: 0.8rem;
+  opacity: 0.85;
+}
+.sbe-bar-track {
+  position: relative;
+  height: 12px;
+  background: rgba(10, 8, 8, 0.88);
+  border: 1px solid rgba(255, 255, 255, 0.2);
+  border-radius: 2px;
+  overflow: hidden;
+  box-shadow: inset 0 0 6px #000;
+}
+.sbe-bar-lag,
+.sbe-bar-fill {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 0;
+}
+/* Der helle "Schadens-Rest" läuft verzögert hinterher */
+.sbe-bar-lag {
+  background: #f3e9d8;
+  opacity: 0.55;
+  transition: width 0.8s ease 0.6s;
+}
+.sbe-bar-fill {
+  background: linear-gradient(
+    180deg,
+    color-mix(in srgb, var(--sbe-fill) 65%, white) 0%,
+    var(--sbe-fill) 45%,
+    color-mix(in srgb, var(--sbe-fill) 60%, black) 100%
+  );
+  transition: width 0.35s ease-out, background 0.5s;
+}
+.sbe-bar-temp {
+  position: absolute;
+  left: 0;
+  bottom: 0;
+  height: 3px;
+  background: #6ab0ff;
+  transition: width 0.35s;
+}
+.sbe-bar-ticks { position: absolute; inset: 0; }
+.sbe-tick {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 2px;
+  margin-left: -1px;
+  background: rgba(255, 255, 255, 0.75);
+  pointer-events: auto;
+}
+.sbe-tick.sbe-passed { background: rgba(0, 0, 0, 0.65); }
+
+#sbe-bossbar.sbe-hit .sbe-bar-track { animation: sbe-hit 0.35s ease-out; }
+#sbe-bossbar.sbe-defeated .sbe-bar-name { opacity: 0.55; text-decoration: line-through; }
+
+@keyframes sbe-bar-in        { from { opacity: 0; transform: translate(-50%, -20px); } to { opacity: 1; transform: translate(-50%, 0); } }
+@keyframes sbe-bar-in-bottom { from { opacity: 0; transform: translate(-50%, 20px); }  to { opacity: 1; transform: translate(-50%, 0); } }
+@keyframes sbe-hit {
+  0%   { transform: none; }
+  30%  { transform: translateX(-2px); box-shadow: inset 0 0 6px #000, 0 0 14px color-mix(in srgb, var(--sbe-fill) 80%, white); }
+  60%  { transform: translateX(2px); }
+  100% { transform: none; }
+}
+
+/* ---------- Streifen (Reveal + Phasen) ---------- */
+.sbe-strip {
+  --sbe-color: #c0392b;
+  --sbe-h: 170px;
+  position: fixed;
+  left: 0;
+  right: 0;
+  top: 50%;
+  transform: translateY(-50%);
+  z-index: 9999;
+  pointer-events: none;
+}
+.sbe-strip-small { --sbe-h: 110px; top: 30%; }
+
+.sbe-strip-band {
+  position: relative;
+  height: var(--sbe-h);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 2rem;
+  background: linear-gradient(90deg, transparent 0%, rgba(0, 0, 0, 0.88) 18%, rgba(0, 0, 0, 0.88) 82%, transparent 100%);
+  clip-path: inset(0 100% 0 0);
+  animation: sbe-strip-in 0.55s cubic-bezier(0.2, 0.8, 0.2, 1) forwards;
+}
+/* Leuchtende Linien oben und unten */
+.sbe-strip-band::before,
+.sbe-strip-band::after {
+  content: "";
+  position: absolute;
+  left: 10%;
+  right: 10%;
+  height: 2px;
+  background: linear-gradient(90deg, transparent, var(--sbe-color), transparent);
+  box-shadow: 0 0 12px var(--sbe-color);
+}
+.sbe-strip-band::before { top: 0; }
+.sbe-strip-band::after  { bottom: 0; }
+
+.sbe-strip-portrait {
+  width: calc(var(--sbe-h) * 0.82);
+  height: calc(var(--sbe-h) * 0.82);
+  border-radius: 50%;
+  border: 3px solid var(--sbe-color);
+  box-shadow: 0 0 24px color-mix(in srgb, var(--sbe-color) 70%, transparent);
+  overflow: hidden;
+  background: #000;
+  opacity: 0;
+  animation: sbe-portrait-in 0.6s ease-out 0.25s forwards;
+}
+.sbe-strip-portrait img { width: 100%; height: 100%; object-fit: cover; }
+
+.sbe-strip-text { text-align: left; }
+.sbe-strip-title {
+  font-family: "Modesto Condensed", serif;
+  font-size: calc(var(--sbe-h) * 0.42);
+  line-height: 1;
+  color: #f6ecd9;
+  text-transform: uppercase;
+  letter-spacing: 0.1em;
+  text-shadow: 0 0 20px var(--sbe-color), 0 3px 10px #000;
+  opacity: 0;
+  animation: sbe-title-in 0.9s cubic-bezier(0.2, 0.7, 0.2, 1) 0.35s forwards;
+}
+.sbe-strip-sub {
+  margin-top: 0.3rem;
+  font-family: "Signika", sans-serif;
+  font-size: calc(var(--sbe-h) * 0.12);
+  font-style: italic;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+  color: color-mix(in srgb, var(--sbe-color) 45%, #f6ecd9);
+  opacity: 0;
+  animation: sbe-rise 0.7s ease-out 0.9s forwards;
+}
+.sbe-strip.sbe-out .sbe-strip-band { animation: sbe-strip-out 0.6s ease-in forwards; }
+
+@keyframes sbe-strip-in    { from { clip-path: inset(0 100% 0 0); } to { clip-path: inset(0 0 0 0); } }
+@keyframes sbe-strip-out   { from { clip-path: inset(0 0 0 0); opacity: 1; } to { clip-path: inset(0 0 0 100%); opacity: 0.6; } }
+@keyframes sbe-portrait-in { from { opacity: 0; transform: translateX(-40px) scale(0.9); } to { opacity: 1; transform: none; } }
+@keyframes sbe-title-in    { from { opacity: 0; letter-spacing: 0.45em; filter: blur(8px); } to { opacity: 1; letter-spacing: 0.1em; filter: blur(0); } }
+@keyframes sbe-rise        { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
+
+/* ---------- Abdunkeln mit Lichtkegel ---------- */
+@property --sbe-r {
+  syntax: "<length>";
+  inherits: false;
+  initial-value: 0px;
+}
+#sbe-darkness {
+  --sbe-r: 0px;
+  position: fixed;
+  inset: 0;
+  z-index: 9990;
+  pointer-events: none;
+  opacity: 0;
+  background: radial-gradient(circle at 50% 50%, transparent var(--sbe-r), rgba(0, 0, 0, 0.97) calc(var(--sbe-r) * 1.6 + 40px));
+  transition: opacity 0.7s ease, --sbe-r 0.9s cubic-bezier(0.2, 0.7, 0.2, 1);
+}
+#sbe-darkness.sbe-dark-on  { opacity: 1; }
+#sbe-darkness.sbe-dark-off { opacity: 0; transition: opacity 1s ease, --sbe-r 0.9s; }
+
+/* ---------- Boss-Einstellungen ---------- */
+.sbe-config-app .sbe-config { display: flex; flex-direction: column; height: 100%; }
+.sbe-config-app .sbe-config-body { flex: 1; overflow-y: auto; padding-right: 4px; }
+.sbe-inline { display: inline-flex; align-items: center; gap: 4px; white-space: nowrap; }
+.sbe-inline input[type="number"] { width: 3.8em; }
+.sbe-icon-btn { flex: 0 0 2rem; }
+
+.sbe-fx-row {
+  display: grid;
+  grid-template-columns: 1fr 1.6fr auto 2rem;
+  gap: 6px;
+  align-items: center;
+  margin-bottom: 4px;
+}
+
+.sbe-phase {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 6px;
+  margin-bottom: 6px;
+  border: 1px solid var(--color-border, rgba(255, 255, 255, 0.15));
+  border-radius: 4px;
+}
+.sbe-phase-head { display: flex; align-items: center; gap: 6px; }
+.sbe-phase-head > input[type="text"] { flex: 1; }
+.sbe-phase-fx { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; }
+.sbe-phase-label { font-weight: bold; }
+.sbe-phase-banner { display: grid; grid-template-columns: auto 1fr; gap: 8px; align-items: center; }
+
+/* ---------- Bosskampf-Fenster ---------- */
+.sbe-pnl { display: flex; flex-direction: column; gap: 6px; }
+.sbe-pnl h4 { margin: 6px 0 0; border-bottom: 1px solid var(--color-border, rgba(255, 255, 255, 0.15)); }
+.sbe-pnl p { margin: 0; }
+.sbe-pnl-hint { opacity: 0.8; font-style: italic; }
+.sbe-pnl-boss { display: flex; align-items: center; gap: 8px; }
+.sbe-pnl-boss img { width: 44px; height: 44px; border-radius: 50%; object-fit: cover; border: 2px solid #c0392b; }
+.sbe-pnl-name { font-weight: bold; font-size: 1.1em; }
+.sbe-pnl-epithet { font-style: italic; opacity: 0.75; }
+.sbe-pnl-row { display: flex; gap: 4px; }
+.sbe-pnl-row button { flex: 1; }
+.sbe-pnl-subtle { opacity: 0.7; font-size: 0.9em; }
+.sbe-pnl-hp { height: 8px; background: rgba(0, 0, 0, 0.5); border-radius: 2px; overflow: hidden; }
+.sbe-pnl-hp > div { height: 100%; background: #c0392b; transition: width 0.3s; }
+.sbe-pnl-hptext { font-size: 0.85em; opacity: 0.8; }
+.sbe-pnl-phases { display: flex; flex-direction: column; gap: 3px; }
+.sbe-pnl-phase { text-align: left; }
+.sbe-pnl-phase.sbe-done { opacity: 0.6; }
+
+@media (prefers-reduced-motion: reduce) {
+  .sbe-strip-band, .sbe-strip-portrait, .sbe-strip-title, .sbe-strip-sub {
+    animation-duration: 0.01s !important;
+    animation-delay: 0s !important;
+  }
+}
