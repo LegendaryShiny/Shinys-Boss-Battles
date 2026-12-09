@@ -34,7 +34,7 @@ Hooks.once("init", () => {
     config: true,
     type: String,
     choices: { top: "Oben", bottom: "Unten" },
-    default: "top",
+    default: "bottom",
     onChange: () => refreshBar()
   });
 
@@ -45,7 +45,7 @@ Hooks.once("init", () => {
     config: true,
     type: Number,
     range: { min: 0, max: 300, step: 5 },
-    default: 12,
+    default: 50,
     onChange: () => refreshBar()
   });
 });

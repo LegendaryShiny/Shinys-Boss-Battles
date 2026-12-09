@@ -2,22 +2,38 @@
   "id": "shinys-boss-encounters",
   "title": "Shiny's Boss Encounters",
   "description": "Boss-HP-Leiste mit Phasen, cineastisches Reveal-Overlay und Ankunft auf der Karte (optional mit Sequencer + JB2A).",
-  "version": "0.2.0",
-  "authors": [{ "name": "Emil" }],
+  "version": "0.2.1",
+  "authors": [
+    {
+      "name": "Shiny"
+    }
+  ],
   "url": "https://github.com/LegendaryShiny/Shinys-Boss-Battles",
-  "manifest": "https://raw.githubusercontent.com/LegendaryShiny/Shinys-Boss-Battles/main/module.json",
-  "download": "https://github.com/LegendaryShiny/Shinys-Boss-Battles/raw/main/module.zip",
+  "manifest": "https://raw.githubusercontent.com/LegendaryShiny/Shinys-Boss-Battles/refs/heads/main/module.json",
+  "download": "https://raw.githubusercontent.com/LegendaryShiny/Shinys-Boss-Battles/refs/heads/main/shinys-boss-encounters.zip",
   "compatibility": {
     "minimum": "13",
     "verified": "14"
   },
-  "esmodules": ["scripts/main.js"],
-  "styles": ["styles/boss-encounters.css"],
+  "esmodules": [
+    "scripts/main.js"
+  ],
+  "styles": [
+    "styles/boss-encounters.css"
+  ],
   "socket": true,
   "relationships": {
     "recommends": [
-      { "id": "sequencer", "type": "module", "reason": "Spielt die Ankunfts- und Phasen-Effekte ab." },
-      { "id": "JB2A_DnD5e", "type": "module", "reason": "Kostenlose Animationen für die Effekte." }
+      {
+        "id": "sequencer",
+        "type": "module",
+        "reason": "Spielt die Ankunfts- und Phasen-Effekte ab."
+      },
+      {
+        "id": "JB2A_DnD5e",
+        "type": "module",
+        "reason": "Kostenlose Animationen für die Effekte."
+      }
     ]
   }
 }
