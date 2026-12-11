@@ -1,16 +1,11 @@
-import { REVEAL_TIMING } from "./constants.js";
+import { STRIP_DURATION } from "./constants.js";
 
-/*
- * Alles, was jeder Client lokal anzeigt: Streifen, Abdunkeln, Kamerasprung.
- * Ausgelöst über den Socket (siehe socket.js).
- */
-
-/** Der Streifen quer über den Bildschirm – für das Reveal und (kleiner) für Phasen. */
-export function showStrip({ title, subtitle, image, color, small = false, duration = REVEAL_TIMING.strip }) {
+/** Der Reveal-Streifen quer über den Bildschirm. Läuft auf jedem Client lokal. */
+export function showStrip({ title, subtitle, image, color, duration = STRIP_DURATION }) {
   document.querySelector(".sbe-strip")?.remove();
 
   const el = document.createElement("div");
-  el.className = "sbe-strip" + (small ? " sbe-strip-small" : "");
+  el.className = "sbe-strip";
   el.style.setProperty("--sbe-color", color);
   el.innerHTML = `
     <div class="sbe-strip-band">
@@ -31,26 +26,4 @@ export function showStrip({ title, subtitle, image, color, small = false, durati
   document.body.append(el);
   setTimeout(() => el.classList.add("sbe-out"), Math.max(duration - 600, 300));
   setTimeout(() => el.remove(), duration);
-}
-
-/** Reveal-Ablauf auf jedem Client: Streifen → dunkel → Sprung zum Boss → Lichtkegel → hell. */
-export function runReveal(msg) {
-  const T = REVEAL_TIMING;
-  showStrip({ title: msg.name, subtitle: msg.epithet, image: msg.image, color: msg.color });
-
-  document.getElementById("sbe-darkness")?.remove();
-  const dark = document.createElement("div");
-  dark.id = "sbe-darkness";
-  document.body.append(dark);
-
-  setTimeout(() => dark.classList.add("sbe-dark-on"), T.dark);
-  setTimeout(() => {
-    if (canvas?.scene?.id === msg.sceneId) canvas.pan({ x: msg.x, y: msg.y });
-  }, T.pan);
-  setTimeout(() => {
-    const scale = canvas?.stage?.scale?.x ?? 1;
-    dark.style.setProperty("--sbe-r", `${Math.round(msg.radius * scale)}px`);
-  }, T.spot);
-  setTimeout(() => dark.classList.add("sbe-dark-off"), T.lightUp);
-  setTimeout(() => dark.remove(), T.end);
 }

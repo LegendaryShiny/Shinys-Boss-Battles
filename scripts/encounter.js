@@ -1,63 +1,46 @@
-import { wait, REVEAL_TIMING as T } from "./constants.js";
-import { getState, setState, replaceState, getBossToken, getConfig, tokenCenter } from "./state.js";
+import { wait, STRIP_DURATION } from "./constants.js";
+import { getState, setState, replaceState, getBossToken, getConfig } from "./state.js";
 import { broadcast } from "./socket.js";
-import { playSound, playEffectAt } from "./effects.js";
+import { playSound } from "./sound.js";
 
 /*
  * Ablauf-Logik – läuft nur beim GM.
  */
 
 export async function pickBoss(tokenDoc) {
-  await replaceState({ sceneId: tokenDoc.parent.id, tokenId: tokenDoc.id, running: false, visible: false, triggered: [] });
+  await replaceState({ sceneId: tokenDoc.parent.id, tokenId: tokenDoc.id, running: false, visible: false });
 }
 
 export async function clearBoss() {
   await replaceState({});
 }
 
-/** Streifen + Sound → Karte dunkel → Sprung zum Boss → Effekt, Token taucht auf → Karte hell → Leiste. */
+/** Streifen + Sound bei allen → danach erscheint die Leiste. */
 export async function startReveal() {
   const tokenDoc = getBossToken();
   if (!game.user.isGM || !tokenDoc) return;
-  if (canvas.scene?.id !== tokenDoc.parent.id) {
-    return ui.notifications.warn("Wechsle zuerst auf die Szene, in der der Boss steht.");
-  }
 
   const cfg = getConfig(tokenDoc);
-  const c = tokenCenter(tokenDoc);
-  const fx = cfg.effects.find((e) => e.id === cfg.arrivalEffect);
-  const radius = ((c.size * (fx?.scale ?? 2)) / 2) * 1.2;
-
-  await setState({ running: true, visible: false, triggered: [] });
-  if (!tokenDoc.hidden) await tokenDoc.update({ hidden: true });
+  await setState({ running: true, visible: false });
 
   broadcast({
     type: "reveal",
-    sceneId: tokenDoc.parent.id,
-    x: c.x,
-    y: c.y,
-    radius,
-    name: cfg.displayName,
-    epithet: cfg.epithet,
+    title: cfg.displayName,
+    subtitle: cfg.epithet,
     image: cfg.displayImage,
-    color: cfg.color
+    color: cfg.color,
+    duration: STRIP_DURATION
   });
   playSound(cfg.stripSound);
 
-  await wait(T.spot);
-  if (fx) playEffectAt(fx.file, c, c.size * fx.scale);
-
-  await wait(T.unhide - T.spot);
-  await tokenDoc.update({ hidden: false });
-
-  await wait(T.end - T.unhide);
+  await wait(STRIP_DURATION - 300);
   await setState({ visible: true });
 }
 
-/** Kampf sofort starten, ohne Intro (Boss steht schon auf der Karte). */
+/** Kampf sofort starten, ohne Streifen. */
 export async function startWithoutIntro() {
   if (!getBossToken()) return;
-  await setState({ running: true, visible: true, triggered: [] });
+  await setState({ running: true, visible: true });
 }
 
 export async function toggleBar() {
@@ -68,29 +51,5 @@ export async function toggleBar() {
 
 /** Kampf beenden – der Boss bleibt ausgewählt, damit du neu starten kannst. */
 export async function endEncounter() {
-  await setState({ running: false, visible: false, triggered: [] });
-}
-
-/** Eine Phase manuell auslösen: gewählte Effekte am Boss, optional Streifen + Sound. */
-export async function triggerPhase(phaseId) {
-  const tokenDoc = getBossToken();
-  if (!tokenDoc) return;
-  const cfg = getConfig(tokenDoc);
-  const phase = cfg.phases.find((p) => p.id === phaseId);
-  if (!phase) return;
-
-  if (phase.banner) {
-    broadcast({ type: "phase", title: phase.name, subtitle: cfg.displayName, image: cfg.displayImage, color: cfg.color });
-    playSound(phase.sound);
-  }
-
-  const c = tokenCenter(tokenDoc);
-  for (const id of phase.effects) {
-    const fx = cfg.effects.find((e) => e.id === id);
-    if (fx) playEffectAt(fx.file, c, c.size * fx.scale);
-  }
-
-  const triggered = new Set(getState().triggered ?? []);
-  triggered.add(phase.id);
-  await setState({ triggered: [...triggered] });
+  await setState({ running: false, visible: false });
 }

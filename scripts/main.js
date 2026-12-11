@@ -1,7 +1,7 @@
 import { MODULE_ID, SOCKET, BAR_KEYS, BAR_LABELS, barSettingKey } from "./constants.js";
 import { getBossToken, configActor } from "./state.js";
 import { handleMessage } from "./socket.js";
-import { refreshBar } from "./bar.js";
+import { refreshBar, layoutBar } from "./bar.js";
 import { BossPanel } from "./panel.js";
 
 Hooks.once("init", () => {
@@ -72,6 +72,9 @@ Hooks.on("getSceneControlButtons", (controls) => {
 });
 
 Hooks.on("canvasReady", () => refreshBar());
+window.addEventListener("resize", () => layoutBar());
+// Sidebar ein-/ausklappen verändert den freien Bereich
+Hooks.on("collapseSidebar", () => setTimeout(layoutBar, 250));
 
 /* Auswahlmodus: der nächste angeklickte Token wird der Boss. */
 Hooks.on("controlToken", (token, controlled) => {

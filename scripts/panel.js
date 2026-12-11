@@ -1,7 +1,5 @@
 import { getState, getBossToken, getConfig, getHP, configActor } from "./state.js";
-import {
-  pickBoss, clearBoss, startReveal, startWithoutIntro, toggleBar, endEncounter, triggerPhase
-} from "./encounter.js";
+import { pickBoss, clearBoss, startReveal, startWithoutIntro, toggleBar, endEncounter } from "./encounter.js";
 import { BossConfig } from "./config-app.js";
 
 const { ApplicationV2 } = foundry.applications.api;
@@ -26,8 +24,7 @@ export class BossPanel extends ApplicationV2 {
       reveal: BossPanel.#reveal,
       quick: () => startWithoutIntro(),
       toggleBar: () => toggleBar(),
-      end: () => endEncounter(),
-      phase: (event, target) => triggerPhase(target.dataset.phaseId)
+      end: () => endEncounter()
     }
   };
 
@@ -90,7 +87,6 @@ export class BossPanel extends ApplicationV2 {
 
     const cfg = getConfig(boss);
     const hp = getHP(boss.actor) ?? { value: 0, max: 0 };
-    const triggered = state.triggered ?? [];
     return {
       picking: BossPanel.picking,
       busy: BossPanel.busy,
@@ -98,8 +94,7 @@ export class BossPanel extends ApplicationV2 {
       visible: !!state.visible,
       boss: { name: cfg.displayName, epithet: cfg.epithet, image: cfg.displayImage },
       hp,
-      pct: hp.max ? Math.max(0, Math.min(100, (hp.value / hp.max) * 100)) : 0,
-      phases: cfg.phases.map((p) => ({ id: p.id, name: p.name, done: triggered.includes(p.id) }))
+      pct: hp.max ? Math.max(0, Math.min(100, (hp.value / hp.max) * 100)) : 0
     };
   }
 
@@ -145,18 +140,9 @@ export class BossPanel extends ApplicationV2 {
       return el;
     }
 
-    const phases = ctx.phases.length
-      ? ctx.phases.map((p) => `
-          <button type="button" class="sbe-pnl-phase ${p.done ? "sbe-done" : ""}" data-action="phase" data-phase-id="${p.id}">
-            <i class="fa-solid ${p.done ? "fa-check" : "fa-play"}"></i> ${esc(p.name)}
-          </button>`).join("")
-      : `<p class="sbe-pnl-hint">Keine Phasen angelegt – unter „Einstellungen“ hinzufügen.</p>`;
-
     el.innerHTML = `${head}
       <div class="sbe-pnl-hp"><div style="width:${ctx.pct}%"></div></div>
       <p class="sbe-pnl-hptext">${ctx.hp.value}/${ctx.hp.max} HP</p>
-      <h4>Phasen</h4>
-      <div class="sbe-pnl-phases">${phases}</div>
       <div class="sbe-pnl-row">
         <button type="button" data-action="toggleBar" ${ctx.busy ? "disabled" : ""}><i class="fa-solid fa-eye${ctx.visible ? "-slash" : ""}"></i> Leiste ${ctx.visible ? "aus" : "ein"}</button>
         <button type="button" data-action="end" ${ctx.busy ? "disabled" : ""}><i class="fa-solid fa-flag-checkered"></i> Kampf beenden</button>

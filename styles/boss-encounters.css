@@ -9,7 +9,7 @@
   position: fixed;
   left: 50%;
   transform: translateX(-50%);
-  width: min(720px, 60vw);
+  width: min(720px, 60vw); /* wird per JS an den freien Bereich angepasst */
   z-index: 70;
   pointer-events: none;
   color: #f3e9d8;
@@ -89,20 +89,46 @@
   background: #6ab0ff;
   transition: width 0.35s;
 }
-.sbe-bar-ticks { position: absolute; inset: 0; }
-.sbe-tick {
-  position: absolute;
-  top: 0;
-  bottom: 0;
-  width: 2px;
-  margin-left: -1px;
-  background: rgba(255, 255, 255, 0.75);
-  pointer-events: auto;
-}
-.sbe-tick.sbe-passed { background: rgba(0, 0, 0, 0.65); }
 
 #sbe-bossbar.sbe-hit .sbe-bar-track { animation: sbe-hit 0.35s ease-out; }
 #sbe-bossbar.sbe-defeated .sbe-bar-name { opacity: 0.55; text-decoration: line-through; }
+
+/* Knopf zum Ausblenden (für jeden Spieler selbst) */
+.sbe-bar-toggle {
+  flex: 0 0 auto;
+  width: 24px;
+  height: 24px;
+  padding: 0;
+  margin: 0;
+  line-height: 1;
+  font-size: 0.75rem;
+  color: #f3e9d8;
+  background: rgba(0, 0, 0, 0.55);
+  border: 1px solid rgba(255, 255, 255, 0.25);
+  border-radius: 50%;
+  cursor: pointer;
+  pointer-events: auto;
+  opacity: 0.55;
+  transition: opacity 0.2s;
+}
+.sbe-bar-toggle:hover { opacity: 1; }
+
+/* Eingeklappt: nur Token + Knopf bleiben stehen */
+#sbe-bossbar.sbe-collapsed { width: auto !important; }
+#sbe-bossbar.sbe-collapsed .sbe-bar-head { margin-bottom: 0; }
+#sbe-bossbar.sbe-collapsed .sbe-bar-name,
+#sbe-bossbar.sbe-collapsed .sbe-bar-epithet,
+#sbe-bossbar.sbe-collapsed .sbe-bar-info,
+#sbe-bossbar.sbe-collapsed .sbe-bar-track { display: none; }
+#sbe-bossbar.sbe-collapsed .sbe-bar-toggle { opacity: 0.85; }
+
+/* Kompakt, wenn wenig Platz ist */
+#sbe-bossbar.sbe-compact .sbe-bar-epithet { display: none; }
+#sbe-bossbar.sbe-compact .sbe-bar-name { font-size: 1.1rem; }
+#sbe-bossbar.sbe-compact .sbe-bar-portrait { width: 26px; height: 26px; }
+#sbe-bossbar.sbe-tiny .sbe-bar-name { font-size: 0.95rem; letter-spacing: 0.04em; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
+#sbe-bossbar.sbe-tiny .sbe-bar-info { font-size: 0.7rem; white-space: nowrap; }
+#sbe-bossbar.sbe-tiny .sbe-bar-track { height: 9px; }
 
 @keyframes sbe-bar-in        { from { opacity: 0; transform: translate(-50%, -20px); } to { opacity: 1; transform: translate(-50%, 0); } }
 @keyframes sbe-bar-in-bottom { from { opacity: 0; transform: translate(-50%, 20px); }  to { opacity: 1; transform: translate(-50%, 0); } }
@@ -113,7 +139,7 @@
   100% { transform: none; }
 }
 
-/* ---------- Streifen (Reveal + Phasen) ---------- */
+/* ---------- Reveal-Streifen ---------- */
 .sbe-strip {
   --sbe-color: #c0392b;
   --sbe-h: 170px;
@@ -125,7 +151,6 @@
   z-index: 9999;
   pointer-events: none;
 }
-.sbe-strip-small { --sbe-h: 110px; top: 30%; }
 
 .sbe-strip-band {
   position: relative;
@@ -196,54 +221,8 @@
 @keyframes sbe-title-in    { from { opacity: 0; letter-spacing: 0.45em; filter: blur(8px); } to { opacity: 1; letter-spacing: 0.1em; filter: blur(0); } }
 @keyframes sbe-rise        { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
 
-/* ---------- Abdunkeln mit Lichtkegel ---------- */
-@property --sbe-r {
-  syntax: "<length>";
-  inherits: false;
-  initial-value: 0px;
-}
-#sbe-darkness {
-  --sbe-r: 0px;
-  position: fixed;
-  inset: 0;
-  z-index: 9990;
-  pointer-events: none;
-  opacity: 0;
-  background: radial-gradient(circle at 50% 50%, transparent var(--sbe-r), rgba(0, 0, 0, 0.97) calc(var(--sbe-r) * 1.6 + 40px));
-  transition: opacity 0.7s ease, --sbe-r 0.9s cubic-bezier(0.2, 0.7, 0.2, 1);
-}
-#sbe-darkness.sbe-dark-on  { opacity: 1; }
-#sbe-darkness.sbe-dark-off { opacity: 0; transition: opacity 1s ease, --sbe-r 0.9s; }
-
 /* ---------- Boss-Einstellungen ---------- */
-.sbe-config-app .sbe-config { display: flex; flex-direction: column; height: 100%; }
-.sbe-config-app .sbe-config-body { flex: 1; overflow-y: auto; padding-right: 4px; }
-.sbe-inline { display: inline-flex; align-items: center; gap: 4px; white-space: nowrap; }
-.sbe-inline input[type="number"] { width: 3.8em; }
-.sbe-icon-btn { flex: 0 0 2rem; }
-
-.sbe-fx-row {
-  display: grid;
-  grid-template-columns: 1fr 1.6fr auto 2rem;
-  gap: 6px;
-  align-items: center;
-  margin-bottom: 4px;
-}
-
-.sbe-phase {
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-  padding: 6px;
-  margin-bottom: 6px;
-  border: 1px solid var(--color-border, rgba(255, 255, 255, 0.15));
-  border-radius: 4px;
-}
-.sbe-phase-head { display: flex; align-items: center; gap: 6px; }
-.sbe-phase-head > input[type="text"] { flex: 1; }
-.sbe-phase-fx { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; }
-.sbe-phase-label { font-weight: bold; }
-.sbe-phase-banner { display: grid; grid-template-columns: auto 1fr; gap: 8px; align-items: center; }
+.sbe-config-app .sbe-config { display: flex; flex-direction: column; gap: 0.5rem; }
 
 /* ---------- Bosskampf-Fenster ---------- */
 .sbe-pnl { display: flex; flex-direction: column; gap: 6px; }
@@ -260,9 +239,6 @@
 .sbe-pnl-hp { height: 8px; background: rgba(0, 0, 0, 0.5); border-radius: 2px; overflow: hidden; }
 .sbe-pnl-hp > div { height: 100%; background: #c0392b; transition: width 0.3s; }
 .sbe-pnl-hptext { font-size: 0.85em; opacity: 0.8; }
-.sbe-pnl-phases { display: flex; flex-direction: column; gap: 3px; }
-.sbe-pnl-phase { text-align: left; }
-.sbe-pnl-phase.sbe-done { opacity: 0.6; }
 
 @media (prefers-reduced-motion: reduce) {
   .sbe-strip-band, .sbe-strip-portrait, .sbe-strip-title, .sbe-strip-sub {

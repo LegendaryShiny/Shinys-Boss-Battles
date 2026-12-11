@@ -2,7 +2,7 @@ import { MODULE_ID, BAR_KEYS, barSettingKey, defaultConfig } from "./constants.j
 
 /*
  * Der Kampf-Zustand liegt in einer versteckten Welt-Einstellung:
- * { sceneId, tokenId, running, visible, triggered: [phaseIds] }
+ * { sceneId, tokenId, running, visible }
  * Ändert der GM sie, feuert onChange bei ALLEN Clients – so bleibt die Leiste
  * überall synchron, ohne dass wir dafür einen Socket brauchen.
  */
@@ -72,15 +72,5 @@ export function getHP(actor) {
     value: Number(hp.value) || 0,
     max: Number(hp.effectiveMax ?? hp.max) || 0,
     temp: Number(hp.temp) || 0
-  };
-}
-
-/** Mittelpunkt und Größe eines Tokens in Pixeln, direkt aus dem Dokument berechnet. */
-export function tokenCenter(doc) {
-  const size = doc.parent?.dimensions?.size ?? canvas.dimensions.size;
-  return {
-    x: doc.x + (doc.width * size) / 2,
-    y: doc.y + (doc.height * size) / 2,
-    size: Math.max(doc.width, doc.height) * size
   };
 }
