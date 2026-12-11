@@ -9,7 +9,7 @@ Ein Foundry-VTT-Modul für Bosskämpfe: ein Reveal-Streifen mit Bild, Name und B
 - **Bosskampf-Fenster** über den Drachen-Button in der Token-Werkzeugleiste (nur GM): Boss auf der Karte wählen, Kampf mit oder ohne Reveal starten, Leiste ein-/ausblenden, Kampf beenden.
 - **Reveal-Streifen** mit Bild, Name, optionalem Beinamen und Sound. Danach erscheint die Leiste.
 - **Bild** pro Boss wählbar: Token-Bild, Actor-Bild oder eigenes Bild.
-- **HP-Leiste:** standardmäßig nur der Balken. Prozent, genaue HP und Farbe nach HP (Grün → Gelb → Rot) sind global einstellbar und pro Boss überschreibbar. Die Leiste sitzt im freien Bereich zwischen Werkzeugleiste und Sidebar und wird bei wenig Platz kompakter. Position (oben/unten) und Randabstand stellt jede:r Spieler:in selbst ein.
+- **HP-Leiste:** standardmäßig nur der Balken. Prozent, genaue HP und Farbe nach HP (Grün → Gelb → Rot) sind global einstellbar und pro Boss überschreibbar. Die Leiste sitzt im freien Bereich zwischen Werkzeugleiste und Sidebar und wird bei wenig Platz kompakter. Position (oben/unten) und Randabstand legt der GM für alle fest.
 
 ## Installation
 

@@ -27,25 +27,24 @@ Hooks.once("init", () => {
     });
   }
 
-  // Pro Spieler: wo die Leiste sitzt
+  // Position der Leiste – legt der GM für alle fest
   game.settings.register(MODULE_ID, "barPosition", {
     name: "Position der Boss-Leiste",
-    scope: "client",
+    scope: "world",
     config: true,
     type: String,
     choices: { top: "Oben", bottom: "Unten" },
-    default: "bottom",
+    default: "top",
     onChange: () => refreshBar()
   });
 
   game.settings.register(MODULE_ID, "barOffset", {
     name: "Abstand der Boss-Leiste zum Bildschirmrand",
-    hint: "In Pixeln – praktisch, wenn andere Module im Weg sind.",
-    scope: "client",
+    scope: "world",
     config: true,
     type: Number,
     range: { min: 0, max: 300, step: 5 },
-    default: 50,
+    default: 12,
     onChange: () => refreshBar()
   });
 });
