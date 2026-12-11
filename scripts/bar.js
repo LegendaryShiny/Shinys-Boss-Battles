@@ -2,7 +2,7 @@ import { MODULE_ID, COMPACT_WIDTH, TINY_WIDTH } from "./constants.js";
 import { getState, tokenFor, getConfig, getHP, barOptions } from "./state.js";
 
 let container = null;          // #sbe-bossbars – hält alle offenen Leisten
-let dock = null;               // #sbe-bossdock – eingeklappte Leisten neben der Spielerliste
+let dock = null;               // #sbe-bossdock – eingeklappte Leisten unten in der Mitte
 const bars = new Map();        // tokenId → Leisten-Element
 const hidden = new Set();      // tokenIds, die DIESER Spieler eingeklappt hat
 let observer = null;
@@ -49,16 +49,20 @@ function watchLayout() {
   }
 }
 
-export function layoutBar() {
-  layoutDock();
-  if (!container?.isConnected) return;
+/** Freier Bereich zwischen Werkzeugleiste und Sidebar (#ui-middle), ohne in die Sidebar zu ragen. */
+function freeArea() {
   const r = document.getElementById("ui-middle")?.getBoundingClientRect();
   const left = r?.width ? r.left : 0;
   let right = r?.width ? r.right : window.innerWidth;
-  // nie in die Sidebar (Chat usw.) hineinragen
   const side = document.getElementById("sidebar")?.getBoundingClientRect();
   if (side?.width && side.left > left && side.left < right) right = side.left;
-  const width = right - left;
+  return { left, width: right - left };
+}
+
+export function layoutBar() {
+  layoutDock();
+  if (!container?.isConnected) return;
+  const { left, width } = freeArea();
 
   const barWidth = Math.max(180, Math.min(760, width - 32));
   container.style.left = `${left + width / 2}px`;
@@ -67,11 +71,12 @@ export function layoutBar() {
   container.classList.toggle("sbe-tiny", barWidth < TINY_WIDTH);
 }
 
-/** Das Dock sitzt rechts neben der Spielerliste unten links, bündig mit deren Unterkante. */
+/** Das Dock sitzt unten, mittig im freien Bereich, auf Höhe der Unterkante der Spielerliste. */
 function layoutDock() {
   if (!dock?.isConnected) return;
+  const { left, width } = freeArea();
   const p = document.getElementById("players")?.getBoundingClientRect();
-  dock.style.left = `${p?.width ? p.right + 8 : 16}px`;
+  dock.style.left = `${left + width / 2}px`;
   dock.style.bottom = `${p?.height ? Math.max(8, window.innerHeight - p.bottom) : 16}px`;
 }
 
@@ -134,7 +139,7 @@ export function refreshBar() {
     }
   }
 
-  // Offene Leisten in die Mitte, eingeklappte ins Dock neben der Spielerliste
+  // Offene Leisten oben/unten wie eingestellt, eingeklappte ins Dock unten in der Mitte
   if (shown.some((b) => hidden.has(b.id))) ensureDock();
   for (const { id, token } of shown) {
     let el = bars.get(id);
