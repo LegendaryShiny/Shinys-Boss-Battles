@@ -1,7 +1,8 @@
 import { MODULE_ID, COMPACT_WIDTH, TINY_WIDTH } from "./constants.js";
 import { getState, tokenFor, getConfig, getHP, barOptions } from "./state.js";
 
-let container = null;          // #sbe-bossbars – hält alle Leisten
+let container = null;          // #sbe-bossbars – hält alle offenen Leisten
+let dock = null;               // #sbe-bossdock – eingeklappte Leisten neben der Spielerliste
 const bars = new Map();        // tokenId → Leisten-Element
 const hidden = new Set();      // tokenIds, die DIESER Spieler eingeklappt hat
 let observer = null;
@@ -15,9 +16,19 @@ function ensureContainer() {
   return container;
 }
 
+function ensureDock() {
+  if (dock?.isConnected) return dock;
+  dock = document.createElement("div");
+  dock.id = "sbe-bossdock";
+  document.body.append(dock);
+  return dock;
+}
+
 function removeAll() {
   container?.remove();
   container = null;
+  dock?.remove();
+  dock = null;
   bars.clear();
   observer?.disconnect();
   observer = null;
@@ -30,13 +41,16 @@ function removeAll() {
 function watchLayout() {
   observer?.disconnect();
   const middle = document.getElementById("ui-middle");
-  if (middle && "ResizeObserver" in window) {
+  const players = document.getElementById("players");
+  if ("ResizeObserver" in window) {
     observer = new ResizeObserver(() => layoutBar());
-    observer.observe(middle);
+    if (middle) observer.observe(middle);
+    if (players) observer.observe(players); // Spielerliste auf-/zuklappen verschiebt das Dock
   }
 }
 
 export function layoutBar() {
+  layoutDock();
   if (!container?.isConnected) return;
   const r = document.getElementById("ui-middle")?.getBoundingClientRect();
   const left = r?.width ? r.left : 0;
@@ -51,6 +65,14 @@ export function layoutBar() {
   container.style.width = `${barWidth}px`;
   container.classList.toggle("sbe-compact", barWidth < COMPACT_WIDTH);
   container.classList.toggle("sbe-tiny", barWidth < TINY_WIDTH);
+}
+
+/** Das Dock sitzt rechts neben der Spielerliste unten links, bündig mit deren Unterkante. */
+function layoutDock() {
+  if (!dock?.isConnected) return;
+  const p = document.getElementById("players")?.getBoundingClientRect();
+  dock.style.left = `${p?.width ? p.right + 8 : 16}px`;
+  dock.style.bottom = `${p?.height ? Math.max(8, window.innerHeight - p.bottom) : 16}px`;
 }
 
 function buildBar(id) {
@@ -112,14 +134,21 @@ export function refreshBar() {
     }
   }
 
+  // Offene Leisten in die Mitte, eingeklappte ins Dock neben der Spielerliste
+  if (shown.some((b) => hidden.has(b.id))) ensureDock();
   for (const { id, token } of shown) {
     let el = bars.get(id);
     if (!el) {
       el = buildBar(id);
       bars.set(id, el);
-      box.append(el);
     }
+    const target = hidden.has(id) ? dock : box;
+    if (el.parentElement !== target) target.append(el);
     renderBar(el, token, hidden.has(id));
+  }
+  if (dock && !dock.children.length) {
+    dock.remove();
+    dock = null;
   }
   layoutBar();
 }
