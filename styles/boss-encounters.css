@@ -126,18 +126,19 @@
   padding: 0;
 }
 
-/* Dock für eingeklappte Leisten: unten mittig, auf Höhe der Spielerliste */
+/* Dock für eingeklappte Leisten: unten links neben der Seitenleiste.
+   Der erste Boss sitzt direkt an der Seitenleiste, weitere reihen sich nach links. */
 #sbe-bossdock {
   position: fixed;
-  transform: translateX(-50%);
   z-index: 70;
   display: flex;
+  flex-direction: row-reverse;
   align-items: center;
   gap: 10px;
   pointer-events: none;
 }
 #sbe-bossdock .sbe-bossbar { animation-name: sbe-dock-in; }
-@keyframes sbe-dock-in { from { opacity: 0; transform: translateY(12px); } to { opacity: 1; transform: none; } }
+@keyframes sbe-dock-in { from { opacity: 0; transform: translateX(12px); } to { opacity: 1; transform: none; } }
 
 /* Eingeklappt: nur Token + Knopf bleiben stehen */
 .sbe-bossbar.sbe-collapsed {

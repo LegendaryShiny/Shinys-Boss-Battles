@@ -2,7 +2,7 @@ import { MODULE_ID, COMPACT_WIDTH, TINY_WIDTH } from "./constants.js";
 import { getState, tokenFor, getConfig, getHP, barOptions } from "./state.js";
 
 let container = null;          // #sbe-bossbars – hält alle offenen Leisten
-let dock = null;               // #sbe-bossdock – eingeklappte Leisten unten in der Mitte
+let dock = null;               // #sbe-bossdock – eingeklappte Leisten unten links neben der Seitenleiste
 const bars = new Map();        // tokenId → Leisten-Element
 const hidden = new Set();      // tokenIds, die DIESER Spieler eingeklappt hat
 let observer = null;
@@ -46,6 +46,8 @@ function watchLayout() {
     observer = new ResizeObserver(() => layoutBar());
     if (middle) observer.observe(middle);
     if (players) observer.observe(players); // Spielerliste auf-/zuklappen verschiebt das Dock
+    const sidebar = document.getElementById("sidebar");
+    if (sidebar) observer.observe(sidebar);  // Seitenleiste ein-/ausklappen ebenso
   }
 }
 
@@ -71,12 +73,12 @@ export function layoutBar() {
   container.classList.toggle("sbe-tiny", barWidth < TINY_WIDTH);
 }
 
-/** Das Dock sitzt unten, mittig im freien Bereich, auf Höhe der Unterkante der Spielerliste. */
+/** Das Dock sitzt unten links neben der Seitenleiste, auf Höhe der Unterkante der Spielerliste. */
 function layoutDock() {
   if (!dock?.isConnected) return;
-  const { left, width } = freeArea();
+  const side = document.getElementById("sidebar")?.getBoundingClientRect();
   const p = document.getElementById("players")?.getBoundingClientRect();
-  dock.style.left = `${left + width / 2}px`;
+  dock.style.right = `${side?.width ? window.innerWidth - side.left + 8 : 16}px`;
   dock.style.bottom = `${p?.height ? Math.max(8, window.innerHeight - p.bottom) : 16}px`;
 }
 
@@ -139,7 +141,7 @@ export function refreshBar() {
     }
   }
 
-  // Offene Leisten oben/unten wie eingestellt, eingeklappte ins Dock unten in der Mitte
+  // Offene Leisten oben/unten wie eingestellt, eingeklappte ins Dock neben der Seitenleiste
   if (shown.some((b) => hidden.has(b.id))) ensureDock();
   for (const { id, token } of shown) {
     let el = bars.get(id);
