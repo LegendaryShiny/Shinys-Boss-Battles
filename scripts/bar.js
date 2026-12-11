@@ -1,50 +1,31 @@
 import { MODULE_ID, COMPACT_WIDTH, TINY_WIDTH } from "./constants.js";
-import { getState, getBossToken, getConfig, getHP, barOptions } from "./state.js";
+import { getState, tokenFor, getConfig, getHP, barOptions } from "./state.js";
 
-let barEl = null;
-let lastPct = null;
+let container = null;          // #sbe-bossbars – hält alle Leisten
+const bars = new Map();        // tokenId → Leisten-Element
+const hidden = new Set();      // tokenIds, die DIESER Spieler eingeklappt hat
 let observer = null;
-let userHidden = false; // nur für diesen Spieler, gilt bis zum Ende des Kampfes
 
-function ensureBar() {
-  if (barEl?.isConnected) return barEl;
-  barEl = document.createElement("div");
-  barEl.id = "sbe-bossbar";
-  barEl.innerHTML = `
-    <div class="sbe-bar-head">
-      <img class="sbe-bar-portrait" alt="">
-      <span class="sbe-bar-name"></span>
-      <span class="sbe-bar-epithet"></span>
-      <span class="sbe-bar-info"></span>
-      <button type="button" class="sbe-bar-toggle"></button>
-    </div>
-    <div class="sbe-bar-track">
-      <div class="sbe-bar-lag"></div>
-      <div class="sbe-bar-fill"></div>
-      <div class="sbe-bar-temp"></div>
-    </div>`;
-  barEl.querySelector(".sbe-bar-toggle").addEventListener("click", () => {
-    userHidden = !userHidden;
-    refreshBar();
-  });
-  document.body.append(barEl);
-  lastPct = null;
+function ensureContainer() {
+  if (container?.isConnected) return container;
+  container = document.createElement("div");
+  container.id = "sbe-bossbars";
+  document.body.append(container);
   watchLayout();
-  return barEl;
+  return container;
 }
 
-export function removeBar() {
-  barEl?.remove();
-  barEl = null;
-  lastPct = null;
+function removeAll() {
+  container?.remove();
+  container = null;
+  bars.clear();
   observer?.disconnect();
   observer = null;
 }
 
 /*
- * Die Leiste richtet sich am freien Bereich zwischen Werkzeugleiste und Sidebar aus
- * (#ui-middle in Foundry v13/v14), nicht am ganzen Bildschirm. Ändert sich dessen Größe
- * (Fenster kleiner, Sidebar eingeklappt), passt sich die Leiste sofort an.
+ * Die Leisten richten sich am freien Bereich zwischen Werkzeugleiste und Sidebar aus
+ * (#ui-middle in Foundry v13/v14), nicht am ganzen Bildschirm.
  */
 function watchLayout() {
   observer?.disconnect();
@@ -56,49 +37,97 @@ function watchLayout() {
 }
 
 export function layoutBar() {
-  if (!barEl?.isConnected) return;
-  const middle = document.getElementById("ui-middle");
-  const r = middle?.getBoundingClientRect();
+  if (!container?.isConnected) return;
+  const r = document.getElementById("ui-middle")?.getBoundingClientRect();
   const left = r?.width ? r.left : 0;
   let right = r?.width ? r.right : window.innerWidth;
-  // Sicherheitshalber: nie in die Sidebar (Chat usw.) hineinragen
+  // nie in die Sidebar (Chat usw.) hineinragen
   const side = document.getElementById("sidebar")?.getBoundingClientRect();
   if (side?.width && side.left > left && side.left < right) right = side.left;
   const width = right - left;
 
-  const barWidth = Math.max(160, Math.min(720, width - 32));
-  barEl.style.left = `${left + width / 2}px`;
-  barEl.style.width = `${barWidth}px`;
-  barEl.classList.toggle("sbe-compact", barWidth < COMPACT_WIDTH);
-  barEl.classList.toggle("sbe-tiny", barWidth < TINY_WIDTH);
+  const barWidth = Math.max(180, Math.min(760, width - 32));
+  container.style.left = `${left + width / 2}px`;
+  container.style.width = `${barWidth}px`;
+  container.classList.toggle("sbe-compact", barWidth < COMPACT_WIDTH);
+  container.classList.toggle("sbe-tiny", barWidth < TINY_WIDTH);
+}
+
+function buildBar(id) {
+  const el = document.createElement("div");
+  el.className = "sbe-bossbar";
+  el.innerHTML = `
+    <img class="sbe-bar-portrait" alt="">
+    <div class="sbe-bar-main">
+      <div class="sbe-bar-head">
+        <span class="sbe-bar-name"></span>
+        <span class="sbe-bar-epithet"></span>
+        <span class="sbe-bar-info"></span>
+      </div>
+      <div class="sbe-bar-track">
+        <div class="sbe-bar-lag"></div>
+        <div class="sbe-bar-fill"></div>
+        <div class="sbe-bar-temp"></div>
+      </div>
+    </div>
+    <div class="sbe-bar-toggle-wrap themed theme-dark">
+      <button type="button" class="sbe-bar-toggle"></button>
+    </div>`;
+  el.querySelector(".sbe-bar-toggle").addEventListener("click", () => {
+    if (hidden.has(id)) hidden.delete(id);
+    else hidden.add(id);
+    refreshBar();
+  });
+  return el;
 }
 
 export function refreshBar() {
-  const state = getState();
-  if (!state.running) userHidden = false; // nächster Kampf startet wieder sichtbar
-  const tokenDoc = getBossToken();
-  if (!tokenDoc || !state.running || !state.visible || canvas?.scene?.id !== state.sceneId) return removeBar();
+  const { bosses } = getState();
 
-  const hp = getHP(tokenDoc.actor);
-  if (!hp?.max) return removeBar();
+  // Einklappen gilt nur, solange der jeweilige Boss im Kampf ist
+  for (const id of [...hidden]) {
+    if (!bosses.some((b) => b.tokenId === id && b.running)) hidden.delete(id);
+  }
 
-  const cfg = getConfig(tokenDoc);
-  const opt = barOptions(cfg);
-  const isGM = game.user.isGM;
-  const el = ensureBar();
+  const sceneId = canvas?.scene?.id;
+  const shown = bosses
+    .filter((b) => b.running && b.visible && b.sceneId === sceneId)
+    .map((b) => ({ id: b.tokenId, token: tokenFor(b) }))
+    .filter((b) => b.token && getHP(b.token.actor)?.max);
 
-  // Position oben/unten (Client-Einstellung)
+  if (!shown.length) return removeAll();
+  const box = ensureContainer();
+
   const pos = game.settings.get(MODULE_ID, "barPosition");
   const offset = game.settings.get(MODULE_ID, "barOffset");
-  el.style.top = pos === "top" ? `${offset}px` : "";
-  el.style.bottom = pos === "bottom" ? `${offset}px` : "";
-  el.classList.toggle("sbe-bottom", pos === "bottom");
-  el.classList.toggle("sbe-collapsed", userHidden);
-  const toggle = el.querySelector(".sbe-bar-toggle");
-  toggle.innerHTML = `<i class="fa-solid ${userHidden ? "fa-eye" : "fa-eye-slash"}"></i>`;
-  toggle.dataset.tooltip = userHidden ? "Boss-Leiste einblenden" : "Boss-Leiste für mich ausblenden";
-  toggle.setAttribute("aria-label", toggle.dataset.tooltip);
+  box.style.top = pos === "top" ? `${offset}px` : "";
+  box.style.bottom = pos === "bottom" ? `${offset}px` : "";
+  box.classList.toggle("sbe-bottom", pos === "bottom");
+
+  // Leisten von Bossen entfernen, die nicht mehr angezeigt werden
+  for (const [id, el] of bars) {
+    if (!shown.some((b) => b.id === id)) {
+      el.remove();
+      bars.delete(id);
+    }
+  }
+
+  for (const { id, token } of shown) {
+    let el = bars.get(id);
+    if (!el) {
+      el = buildBar(id);
+      bars.set(id, el);
+      box.append(el);
+    }
+    renderBar(el, token, hidden.has(id));
+  }
   layoutBar();
+}
+
+function renderBar(el, tokenDoc, isHidden) {
+  const hp = getHP(tokenDoc.actor);
+  const cfg = getConfig(tokenDoc);
+  const opt = barOptions(cfg);
 
   el.querySelector(".sbe-bar-portrait").src = cfg.displayImage;
   el.querySelector(".sbe-bar-name").textContent = cfg.displayName;
@@ -110,22 +139,29 @@ export function refreshBar() {
   el.querySelector(".sbe-bar-temp").style.width = `${Math.min(100, (hp.temp / hp.max) * 100)}%`;
 
   // Farbe: Bossfarbe oder Grün → Gelb → Rot je nach HP (Farbton 120° = grün, 0° = rot)
-  const fill = opt.colorByHP ? `hsl(${Math.round(pct * 1.2)}, 80%, 42%)` : cfg.color;
   el.style.setProperty("--sbe-color", cfg.color);
-  el.style.setProperty("--sbe-fill", fill);
+  el.style.setProperty("--sbe-fill", opt.colorByHP ? `hsl(${Math.round(pct * 1.2)}, 80%, 42%)` : cfg.color);
 
   // Treffer-Aufblitzen, wenn die HP sinken
-  if (lastPct !== null && pct < lastPct) {
+  const last = el.dataset.pct === undefined ? null : Number(el.dataset.pct);
+  if (last !== null && pct < last) {
     el.classList.remove("sbe-hit");
     void el.offsetWidth;
     el.classList.add("sbe-hit");
   }
-  lastPct = pct;
+  el.dataset.pct = String(pct);
   el.classList.toggle("sbe-defeated", hp.value <= 0);
 
   // Textanzeige: Spieler laut Optionen, der GM sieht HP immer
   const parts = [];
   if (opt.percent) parts.push(`${Math.round(pct)} %`);
-  if (opt.hp || isGM) parts.push(`${hp.value}/${hp.max}${hp.temp ? ` (+${hp.temp})` : ""}`);
+  if (opt.hp || game.user.isGM) parts.push(`${hp.value}/${hp.max}${hp.temp ? ` (+${hp.temp})` : ""}`);
   el.querySelector(".sbe-bar-info").textContent = parts.join(" · ");
+
+  // Ein-/Ausklappen für diesen Spieler
+  el.classList.toggle("sbe-collapsed", isHidden);
+  const toggle = el.querySelector(".sbe-bar-toggle");
+  toggle.innerHTML = `<i class="fa-solid ${isHidden ? "fa-eye" : "fa-eye-slash"}"></i>`;
+  toggle.dataset.tooltip = isHidden ? "Boss-Leiste einblenden" : "Boss-Leiste für mich ausblenden";
+  toggle.setAttribute("aria-label", toggle.dataset.tooltip);
 }

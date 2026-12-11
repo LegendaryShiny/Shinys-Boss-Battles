@@ -2,39 +2,59 @@
    Shiny's Boss Encounters
    ========================================================== */
 
-/* ---------- Boss-HP-Leiste ---------- */
-#sbe-bossbar {
+/* ---------- Boss-HP-Leisten ---------- */
+#sbe-bossbars {
+  position: fixed;
+  transform: translateX(-50%);
+  width: min(760px, 60vw); /* wird per JS an den freien Bereich angepasst */
+  z-index: 70;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  pointer-events: none;
+}
+/* unten: der erste Boss sitzt am Rand, weitere stapeln sich nach oben */
+#sbe-bossbars.sbe-bottom { flex-direction: column-reverse; }
+
+.sbe-bossbar {
   --sbe-color: #c0392b;
   --sbe-fill: #c0392b;
-  position: fixed;
-  left: 50%;
-  transform: translateX(-50%);
-  width: min(720px, 60vw); /* wird per JS an den freien Bereich angepasst */
-  z-index: 70;
-  pointer-events: none;
+  /* dunkle Kontur, damit die Schrift auch auf hellen Karten lesbar bleibt */
+  --sbe-outline:
+    -1.5px -1.5px 0 #000, 1.5px -1.5px 0 #000, -1.5px 1.5px 0 #000, 1.5px 1.5px 0 #000,
+    0 -1.5px 0 #000, 0 1.5px 0 #000, -1.5px 0 0 #000, 1.5px 0 0 #000;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: end;
+  gap: 8px;
   color: #f3e9d8;
-  filter: drop-shadow(0 2px 6px rgba(0, 0, 0, 0.85));
   animation: sbe-bar-in 0.8s ease-out both;
 }
-#sbe-bossbar.sbe-bottom { animation-name: sbe-bar-in-bottom; }
 
-.sbe-bar-head {
-  display: flex;
-  align-items: center;
-  gap: 0.5rem;
-  margin-bottom: 4px;
-}
 .sbe-bar-portrait {
-  width: 34px;
-  height: 34px;
+  width: 42px;
+  height: 42px;
   border-radius: 50%;
   border: 2px solid var(--sbe-color);
   object-fit: cover;
   background: #000;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.8);
 }
+
+.sbe-bar-head {
+  display: flex;
+  align-items: baseline;
+  gap: 0.5rem;
+  margin-bottom: 3px;
+  min-width: 0;
+}
+.sbe-bar-name,
+.sbe-bar-epithet,
+.sbe-bar-info { text-shadow: var(--sbe-outline); }
 .sbe-bar-name {
   font-family: "Modesto Condensed", serif;
   font-size: 1.4rem;
+  line-height: 1;
   letter-spacing: 0.08em;
   text-transform: uppercase;
 }
@@ -42,22 +62,25 @@
   font-family: "Signika", sans-serif;
   font-style: italic;
   font-size: 0.85rem;
-  opacity: 0.7;
+  color: #e3d8c6;
 }
 .sbe-bar-info {
   margin-left: auto;
   font-family: "Signika", sans-serif;
   font-size: 0.8rem;
-  opacity: 0.85;
+  white-space: nowrap;
 }
+
 .sbe-bar-track {
   position: relative;
   height: 12px;
-  background: rgba(10, 8, 8, 0.88);
-  border: 1px solid rgba(255, 255, 255, 0.2);
+  margin-bottom: 4px;
+  background: rgba(10, 8, 8, 0.9);
+  border: 1px solid rgba(0, 0, 0, 0.9);
+  outline: 1px solid rgba(255, 255, 255, 0.2);
   border-radius: 2px;
   overflow: hidden;
-  box-shadow: inset 0 0 6px #000;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.8), inset 0 0 6px #000;
 }
 .sbe-bar-lag,
 .sbe-bar-fill {
@@ -90,58 +113,57 @@
   transition: width 0.35s;
 }
 
-#sbe-bossbar.sbe-hit .sbe-bar-track { animation: sbe-hit 0.35s ease-out; }
-#sbe-bossbar.sbe-defeated .sbe-bar-name { opacity: 0.55; text-decoration: line-through; }
-
-/* Knopf zum Ausblenden (für jeden Spieler selbst) */
-.sbe-bar-toggle {
-  flex: 0 0 auto;
-  width: 24px;
-  height: 24px;
-  padding: 0;
-  margin: 0;
-  line-height: 1;
-  font-size: 0.75rem;
-  color: #f3e9d8;
-  background: rgba(0, 0, 0, 0.55);
-  border: 1px solid rgba(255, 255, 255, 0.25);
-  border-radius: 50%;
-  cursor: pointer;
+/* Knopf zum Ein-/Ausklappen – normales Foundry-Button-Design */
+.sbe-bar-toggle-wrap {
+  background: none;
   pointer-events: auto;
-  opacity: 0.55;
-  transition: opacity 0.2s;
+  align-self: center;
 }
-.sbe-bar-toggle:hover { opacity: 1; }
+.sbe-bar-toggle {
+  width: 30px;
+  height: 28px;
+  margin: 0;
+  padding: 0;
+}
 
 /* Eingeklappt: nur Token + Knopf bleiben stehen */
-#sbe-bossbar.sbe-collapsed { width: auto !important; }
-#sbe-bossbar.sbe-collapsed .sbe-bar-head { margin-bottom: 0; }
-#sbe-bossbar.sbe-collapsed .sbe-bar-name,
-#sbe-bossbar.sbe-collapsed .sbe-bar-epithet,
-#sbe-bossbar.sbe-collapsed .sbe-bar-info,
-#sbe-bossbar.sbe-collapsed .sbe-bar-track { display: none; }
-#sbe-bossbar.sbe-collapsed .sbe-bar-toggle { opacity: 0.85; }
+.sbe-bossbar.sbe-collapsed {
+  grid-template-columns: auto auto;
+  justify-content: center;
+  align-items: center;
+}
+.sbe-bossbar.sbe-collapsed .sbe-bar-main { display: none; }
+
+.sbe-bossbar.sbe-hit .sbe-bar-track { animation: sbe-hit 0.35s ease-out; }
+.sbe-bossbar.sbe-defeated .sbe-bar-name { opacity: 0.6; text-decoration: line-through; }
 
 /* Kompakt, wenn wenig Platz ist */
-#sbe-bossbar.sbe-compact .sbe-bar-epithet { display: none; }
-#sbe-bossbar.sbe-compact .sbe-bar-name { font-size: 1.1rem; }
-#sbe-bossbar.sbe-compact .sbe-bar-portrait { width: 26px; height: 26px; }
-#sbe-bossbar.sbe-tiny .sbe-bar-name { font-size: 0.95rem; letter-spacing: 0.04em; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
-#sbe-bossbar.sbe-tiny .sbe-bar-info { font-size: 0.7rem; white-space: nowrap; }
-#sbe-bossbar.sbe-tiny .sbe-bar-track { height: 9px; }
+#sbe-bossbars.sbe-compact .sbe-bar-epithet { display: none; }
+#sbe-bossbars.sbe-compact .sbe-bar-name { font-size: 1.1rem; }
+#sbe-bossbars.sbe-compact .sbe-bar-portrait { width: 32px; height: 32px; }
+#sbe-bossbars.sbe-tiny .sbe-bar-name {
+  font-size: 0.95rem;
+  letter-spacing: 0.04em;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  min-width: 0;
+}
+#sbe-bossbars.sbe-tiny .sbe-bar-info { font-size: 0.7rem; }
+#sbe-bossbars.sbe-tiny .sbe-bar-track { height: 9px; }
 
-@keyframes sbe-bar-in        { from { opacity: 0; transform: translate(-50%, -20px); } to { opacity: 1; transform: translate(-50%, 0); } }
-@keyframes sbe-bar-in-bottom { from { opacity: 0; transform: translate(-50%, 20px); }  to { opacity: 1; transform: translate(-50%, 0); } }
+@keyframes sbe-bar-in { from { opacity: 0; transform: translateY(-12px); } to { opacity: 1; transform: none; } }
+#sbe-bossbars.sbe-bottom .sbe-bossbar { animation-name: sbe-bar-in-bottom; }
+@keyframes sbe-bar-in-bottom { from { opacity: 0; transform: translateY(12px); } to { opacity: 1; transform: none; } }
 @keyframes sbe-hit {
   0%   { transform: none; }
-  30%  { transform: translateX(-2px); box-shadow: inset 0 0 6px #000, 0 0 14px color-mix(in srgb, var(--sbe-fill) 80%, white); }
+  30%  { transform: translateX(-2px); box-shadow: 0 0 14px color-mix(in srgb, var(--sbe-fill) 80%, white); }
   60%  { transform: translateX(2px); }
   100% { transform: none; }
 }
 
 /* ---------- Reveal-Streifen ---------- */
-.sbe-strip {
-  --sbe-color: #c0392b;
+#sbe-strips {
   --sbe-h: 170px;
   position: fixed;
   left: 0;
@@ -149,9 +171,13 @@
   top: 50%;
   transform: translateY(-50%);
   z-index: 9999;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
   pointer-events: none;
 }
 
+.sbe-strip { --sbe-color: #c0392b; }
 .sbe-strip-band {
   position: relative;
   height: var(--sbe-h);
@@ -160,8 +186,7 @@
   justify-content: center;
   gap: 2rem;
   background: linear-gradient(90deg, transparent 0%, rgba(0, 0, 0, 0.88) 18%, rgba(0, 0, 0, 0.88) 82%, transparent 100%);
-  clip-path: inset(0 100% 0 0);
-  animation: sbe-strip-in 0.55s cubic-bezier(0.2, 0.8, 0.2, 1) forwards;
+  clip-path: inset(0 100% 0 0); /* unsichtbar, bis der Streifen an der Reihe ist */
 }
 /* Leuchtende Linien oben und unten */
 .sbe-strip-band::before,
@@ -186,7 +211,6 @@
   overflow: hidden;
   background: #000;
   opacity: 0;
-  animation: sbe-portrait-in 0.6s ease-out 0.25s forwards;
 }
 .sbe-strip-portrait img { width: 100%; height: 100%; object-fit: cover; }
 
@@ -200,7 +224,6 @@
   letter-spacing: 0.1em;
   text-shadow: 0 0 20px var(--sbe-color), 0 3px 10px #000;
   opacity: 0;
-  animation: sbe-title-in 0.9s cubic-bezier(0.2, 0.7, 0.2, 1) 0.35s forwards;
 }
 .sbe-strip-sub {
   margin-top: 0.3rem;
@@ -211,9 +234,15 @@
   text-transform: uppercase;
   color: color-mix(in srgb, var(--sbe-color) 45%, #f6ecd9);
   opacity: 0;
-  animation: sbe-rise 0.7s ease-out 0.9s forwards;
 }
-.sbe-strip.sbe-out .sbe-strip-band { animation: sbe-strip-out 0.6s ease-in forwards; }
+
+/* Einblenden, sobald der Streifen an der Reihe ist */
+.sbe-strip.sbe-show .sbe-strip-band     { animation: sbe-strip-in 0.55s cubic-bezier(0.2, 0.8, 0.2, 1) forwards; }
+.sbe-strip.sbe-show .sbe-strip-portrait { animation: sbe-portrait-in 0.6s ease-out 0.25s forwards; }
+.sbe-strip.sbe-show .sbe-strip-title    { animation: sbe-title-in 0.9s cubic-bezier(0.2, 0.7, 0.2, 1) 0.35s forwards; }
+.sbe-strip.sbe-show .sbe-strip-sub      { animation: sbe-rise 0.7s ease-out 0.9s forwards; }
+/* Am Ende verschwinden alle gemeinsam */
+#sbe-strips.sbe-out .sbe-strip-band     { animation: sbe-strip-out 0.6s ease-in forwards; }
 
 @keyframes sbe-strip-in    { from { clip-path: inset(0 100% 0 0); } to { clip-path: inset(0 0 0 0); } }
 @keyframes sbe-strip-out   { from { clip-path: inset(0 0 0 0); opacity: 1; } to { clip-path: inset(0 0 0 100%); opacity: 0.6; } }
@@ -229,16 +258,28 @@
 .sbe-pnl h4 { margin: 6px 0 0; border-bottom: 1px solid var(--color-border, rgba(255, 255, 255, 0.15)); }
 .sbe-pnl p { margin: 0; }
 .sbe-pnl-hint { opacity: 0.8; font-style: italic; }
-.sbe-pnl-boss { display: flex; align-items: center; gap: 8px; }
-.sbe-pnl-boss img { width: 44px; height: 44px; border-radius: 50%; object-fit: cover; border: 2px solid #c0392b; }
-.sbe-pnl-name { font-weight: bold; font-size: 1.1em; }
-.sbe-pnl-epithet { font-style: italic; opacity: 0.75; }
+.sbe-pnl-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 4px; }
+.sbe-pnl-boss {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 4px 6px;
+  border: 1px solid var(--color-border, rgba(255, 255, 255, 0.15));
+  border-radius: 4px;
+}
+.sbe-pnl-boss.sbe-running { border-color: #c0392b; }
+.sbe-pnl-boss img { width: 34px; height: 34px; border-radius: 50%; object-fit: cover; border: 2px solid #c0392b; flex: none; }
+.sbe-pnl-boss input[type="checkbox"] { flex: none; margin: 0; }
+.sbe-pnl-state { width: 13px; text-align: center; color: #c0392b; flex: none; }
+.sbe-pnl-info { flex: 1; min-width: 0; }
+.sbe-pnl-name { font-weight: bold; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.sbe-pnl-hp { height: 6px; margin-top: 2px; background: rgba(0, 0, 0, 0.5); border-radius: 2px; overflow: hidden; }
+.sbe-pnl-hp > div { height: 100%; background: #c0392b; transition: width 0.3s; }
+.sbe-pnl-hptext { font-size: 0.8em; opacity: 0.8; }
+.sbe-pnl-actions { display: flex; gap: 2px; flex: none; }
+.sbe-pnl-actions button { width: 28px; height: 26px; padding: 0; margin: 0; }
 .sbe-pnl-row { display: flex; gap: 4px; }
 .sbe-pnl-row button { flex: 1; }
-.sbe-pnl-subtle { opacity: 0.7; font-size: 0.9em; }
-.sbe-pnl-hp { height: 8px; background: rgba(0, 0, 0, 0.5); border-radius: 2px; overflow: hidden; }
-.sbe-pnl-hp > div { height: 100%; background: #c0392b; transition: width 0.3s; }
-.sbe-pnl-hptext { font-size: 0.85em; opacity: 0.8; }
 
 @media (prefers-reduced-motion: reduce) {
   .sbe-strip-band, .sbe-strip-portrait, .sbe-strip-title, .sbe-strip-sub {

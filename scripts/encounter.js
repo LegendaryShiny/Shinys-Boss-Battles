@@ -1,55 +1,64 @@
-import { wait, STRIP_DURATION } from "./constants.js";
-import { getState, setState, replaceState, getBossToken, getConfig } from "./state.js";
+import { wait, STRIP_STAGGER, stripTotal } from "./constants.js";
+import { updateBosses, getBossEntries, getConfig } from "./state.js";
 import { broadcast } from "./socket.js";
 import { playSound } from "./sound.js";
 
 /*
- * Ablauf-Logik – läuft nur beim GM.
+ * Ablauf-Logik – läuft nur beim GM. Bosse werden über ihre Token-ID angesprochen.
  */
 
-export async function pickBoss(tokenDoc) {
-  await replaceState({ sceneId: tokenDoc.parent.id, tokenId: tokenDoc.id, running: false, visible: false });
+const is = (id) => (b) => b.tokenId === id;
+
+export async function addBoss(tokenDoc) {
+  await updateBosses((list) => list.some(is(tokenDoc.id))
+    ? list
+    : [...list, { sceneId: tokenDoc.parent.id, tokenId: tokenDoc.id, checked: true, running: false, visible: false }]);
 }
 
-export async function clearBoss() {
-  await replaceState({});
+/** Aus der Liste nehmen – nur wenn der Boss gerade nicht im Kampf ist. */
+export async function removeBoss(id) {
+  await updateBosses((list) => list.filter((b) => !is(id)(b) || b.running));
 }
 
-/** Streifen + Sound bei allen → danach erscheint die Leiste. */
-export async function startReveal() {
-  const tokenDoc = getBossToken();
-  if (!game.user.isGM || !tokenDoc) return;
+export async function setChecked(id, checked) {
+  await updateBosses((list) => list.map((b) => (is(id)(b) ? { ...b, checked } : b)));
+}
 
-  const cfg = getConfig(tokenDoc);
-  await setState({ running: true, visible: false });
+/**
+ * Alle angehakten Bosse starten, die noch nicht im Kampf sind.
+ * Mit Reveal: Streifen erscheinen nacheinander untereinander, danach die Leisten.
+ */
+export async function startChecked({ reveal }) {
+  if (!game.user.isGM) return;
+  const targets = getBossEntries().filter((b) => b.checked && !b.running);
+  if (!targets.length) return ui.notifications.warn("Hake mindestens einen Boss an, der noch nicht im Kampf ist.");
 
+  const ids = new Set(targets.map((b) => b.tokenId));
+  await updateBosses((list) => list.map((b) => (ids.has(b.tokenId) ? { ...b, running: true, visible: !reveal } : b)));
+  if (!reveal) return;
+
+  const configs = targets.map((b) => getConfig(b.token));
+  const duration = stripTotal(configs.length);
   broadcast({
     type: "reveal",
-    title: cfg.displayName,
-    subtitle: cfg.epithet,
-    image: cfg.displayImage,
-    color: cfg.color,
-    duration: STRIP_DURATION
+    duration,
+    strips: configs.map((c) => ({ title: c.displayName, subtitle: c.epithet, image: c.displayImage, color: c.color }))
   });
-  playSound(cfg.stripSound);
+  configs.forEach((c, i) => setTimeout(() => playSound(c.stripSound), i * STRIP_STAGGER));
 
-  await wait(STRIP_DURATION - 300);
-  await setState({ visible: true });
+  await wait(duration - 300);
+  await updateBosses((list) => list.map((b) => (ids.has(b.tokenId) && b.running ? { ...b, visible: true } : b)));
 }
 
-/** Kampf sofort starten, ohne Streifen. */
-export async function startWithoutIntro() {
-  if (!getBossToken()) return;
-  await setState({ running: true, visible: true });
+export async function toggleBar(id) {
+  await updateBosses((list) => list.map((b) => (is(id)(b) && b.running ? { ...b, visible: !b.visible } : b)));
 }
 
-export async function toggleBar() {
-  const s = getState();
-  if (!s.running) return;
-  await setState({ visible: !s.visible });
+/** Kampf für einen Boss beenden – er bleibt in der Liste, damit du neu starten kannst. */
+export async function endBoss(id) {
+  await updateBosses((list) => list.map((b) => (is(id)(b) ? { ...b, running: false, visible: false } : b)));
 }
 
-/** Kampf beenden – der Boss bleibt ausgewählt, damit du neu starten kannst. */
-export async function endEncounter() {
-  await setState({ running: false, visible: false });
+export async function endAll() {
+  await updateBosses((list) => list.map((b) => ({ ...b, running: false, visible: false })));
 }

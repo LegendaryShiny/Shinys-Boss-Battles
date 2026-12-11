@@ -1,5 +1,5 @@
 import { MODULE_ID, SOCKET, BAR_KEYS, BAR_LABELS, barSettingKey } from "./constants.js";
-import { getBossToken, configActor } from "./state.js";
+import { getState, getBossEntries, configActor } from "./state.js";
 import { handleMessage } from "./socket.js";
 import { refreshBar, layoutBar } from "./bar.js";
 import { BossPanel } from "./panel.js";
@@ -75,24 +75,27 @@ window.addEventListener("resize", () => layoutBar());
 // Sidebar ein-/ausklappen verändert den freien Bereich
 Hooks.on("collapseSidebar", () => setTimeout(layoutBar, 250));
 
-/* Auswahlmodus: der nächste angeklickte Token wird der Boss. */
+/* Auswahlmodus: der nächste angeklickte Token kommt in die Bossliste. */
 Hooks.on("controlToken", (token, controlled) => {
   if (controlled && BossPanel.picking && game.user.isGM) BossPanel.finishPick(token.document);
 });
 
-/* HP-Änderungen am Boss erkennen – verknüpfte und unverknüpfte Tokens. */
+/* HP-Änderungen an einem Boss erkennen – verknüpfte und unverknüpfte Tokens. */
 function onBossChanged() {
   refreshBar();
   BossPanel.refresh();
 }
 
 Hooks.on("updateActor", (actor) => {
-  const boss = getBossToken();
-  if (!boss) return;
-  if (actor.uuid === boss.actor?.uuid || actor === configActor(boss)) onBossChanged();
+  const isBoss = getBossEntries().some((b) => actor.uuid === b.token.actor?.uuid || actor === configActor(b.token));
+  if (isBoss) onBossChanged();
 });
 
 Hooks.on("updateToken", (doc) => {
-  const boss = getBossToken();
-  if (boss && doc.id === boss.id) onBossChanged();
+  if (getState().bosses.some((b) => b.tokenId === doc.id)) onBossChanged();
+});
+
+/* Wird ein Boss-Token gelöscht, verschwindet seine Leiste. */
+Hooks.on("deleteToken", (doc) => {
+  if (getState().bosses.some((b) => b.tokenId === doc.id)) onBossChanged();
 });

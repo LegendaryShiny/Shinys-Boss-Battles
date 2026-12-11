@@ -2,7 +2,7 @@
   "id": "shinys-boss-encounters",
   "title": "Shiny's Boss Encounters",
   "description": "Boss-HP-Leiste für alle Spieler und ein Reveal-Streifen mit Bild, Name und Beiname, wenn der Boss auftritt.",
-  "version": "0.3.1",
+  "version": "0.4.0",
   "authors": [
     {
       "name": "Shiny"

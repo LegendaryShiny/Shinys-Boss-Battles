@@ -2,29 +2,38 @@ import { MODULE_ID, BAR_KEYS, barSettingKey, defaultConfig } from "./constants.j
 
 /*
  * Der Kampf-Zustand liegt in einer versteckten Welt-Einstellung:
- * { sceneId, tokenId, running, visible }
- * Ändert der GM sie, feuert onChange bei ALLEN Clients – so bleibt die Leiste
+ * { bosses: [ { sceneId, tokenId, checked, running, visible }, … ] }
+ * Ändert der GM sie, feuert onChange bei ALLEN Clients – so bleiben die Leisten
  * überall synchron, ohne dass wir dafür einen Socket brauchen.
  */
 export function getState() {
-  return foundry.utils.deepClone(game.settings.get(MODULE_ID, "state") ?? {});
+  const raw = foundry.utils.deepClone(game.settings.get(MODULE_ID, "state") ?? {});
+  // Älteres Format (nur ein Boss) übernehmen
+  if (!Array.isArray(raw.bosses)) {
+    raw.bosses = raw.tokenId
+      ? [{ sceneId: raw.sceneId, tokenId: raw.tokenId, checked: true, running: !!raw.running, visible: !!raw.visible }]
+      : [];
+  }
+  return { bosses: raw.bosses };
 }
 
-export async function setState(patch) {
-  const next = { ...getState(), ...patch };
-  await game.settings.set(MODULE_ID, "state", next);
+/** Liest die Bossliste, lässt `fn` sie ändern und speichert das Ergebnis. */
+export async function updateBosses(fn) {
+  const next = fn(getState().bosses).filter((b) => tokenFor(b)); // gelöschte Tokens fliegen raus
+  await game.settings.set(MODULE_ID, "state", { bosses: next });
   return next;
 }
 
-export async function replaceState(next) {
-  await game.settings.set(MODULE_ID, "state", next);
+/** Das TokenDocument zu einem Listeneintrag (oder null). */
+export function tokenFor(entry) {
+  return game.scenes.get(entry.sceneId)?.tokens.get(entry.tokenId) ?? null;
 }
 
-/** Das TokenDocument des gewählten Bosses (oder null). */
-export function getBossToken() {
-  const s = game.settings.get(MODULE_ID, "state");
-  if (!s?.tokenId) return null;
-  return game.scenes.get(s.sceneId)?.tokens.get(s.tokenId) ?? null;
+/** Alle Bosse der Liste samt Token. */
+export function getBossEntries() {
+  return getState().bosses
+    .map((b) => ({ ...b, token: tokenFor(b) }))
+    .filter((b) => b.token);
 }
 
 /**
